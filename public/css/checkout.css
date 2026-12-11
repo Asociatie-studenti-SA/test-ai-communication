@@ -1,0 +1,237 @@
+/* Standalone fallbacks mirroring base.css (S4, linked before this file) with
+   identical values, so this page also renders correctly on its own branch
+   before S4 merges. When base.css is present these rules change nothing. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg, #fffaf3);
+  color: var(--color-text, #2d2d2d);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.5;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--space, 1rem) / 2) var(--space, 1rem);
+  padding: calc(var(--space, 1rem) / 2) var(--space, 1rem);
+  background: #fff;
+  border-bottom: 1px solid #e8ddd0;
+}
+
+.site-header .brand {
+  color: var(--color-primary, #c0392b);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space, 1rem);
+}
+
+.site-header nav a {
+  color: var(--color-text, #2d2d2d);
+  text-decoration: none;
+}
+
+.cart-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 999px;
+  background: var(--color-primary, #c0392b);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.btn {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--color-primary, #c0392b);
+  border-radius: var(--radius, 10px);
+  background: #fff;
+  color: var(--color-primary, #c0392b);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--color-primary, #c0392b);
+  color: #fff;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e8ddd0;
+  border-radius: var(--radius, 10px);
+  padding: var(--space, 1rem);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.checkout-main {
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: var(--space, 1rem);
+  box-sizing: border-box;
+}
+
+.checkout-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space, 1rem);
+  align-items: start;
+}
+
+@media (min-width: 800px) {
+  .checkout-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.empty-cart {
+  text-align: center;
+  padding: calc(var(--space, 1rem) * 2) var(--space, 1rem);
+}
+
+.order-summary,
+.checkout-form {
+  padding: var(--space, 1rem);
+  box-sizing: border-box;
+}
+
+.order-summary h2,
+.checkout-form h2 {
+  margin-top: 0;
+}
+
+.summary-mode {
+  margin: 0 0 var(--space, 1rem);
+  font-weight: 600;
+}
+
+.summary-lines {
+  list-style: none;
+  margin: 0 0 var(--space, 1rem);
+  padding: 0;
+}
+
+.summary-lines li {
+  padding: calc(var(--space, 1rem) / 2) 0;
+  border-bottom: 1px solid var(--color-border, #e5ddd5);
+}
+
+.summary-unavailable {
+  margin: 0 0 var(--space, 1rem);
+  color: var(--color-primary, #c0392b);
+}
+
+.summary-totals {
+  margin: 0;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space, 1rem);
+  padding: calc(var(--space, 1rem) / 2) 0;
+}
+
+.summary-row dt {
+  margin: 0;
+}
+
+.summary-row dd {
+  margin: 0;
+  text-align: right;
+}
+
+.summary-total {
+  border-top: 1px solid var(--color-border, #e5ddd5);
+  font-weight: 700;
+}
+
+.checkout-form .field {
+  margin: 0 0 var(--space, 1rem);
+  padding: 0;
+  border: 0;
+}
+
+.checkout-form label {
+  display: block;
+  margin-bottom: calc(var(--space, 1rem) / 4);
+  font-weight: 600;
+}
+
+.checkout-form input[type="text"],
+.checkout-form input[type="tel"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: calc(var(--space, 1rem) / 2);
+  border: 1px solid var(--color-border, #cfc4b8);
+  border-radius: var(--radius, 10px);
+  font: inherit;
+  color: var(--color-text, #2d2d2d);
+  background: #fff;
+}
+
+.payment-field legend {
+  font-weight: 600;
+  margin-bottom: calc(var(--space, 1rem) / 4);
+  padding: 0;
+}
+
+.payment-field .payment-option {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space, 1rem) / 4);
+  margin-right: var(--space, 1rem);
+  font-weight: 400;
+}
+
+.checkout-form .error,
+.general-error {
+  color: var(--color-primary, #c0392b);
+  margin: calc(var(--space, 1rem) / 4) 0 0;
+  font-size: 0.9em;
+}
+
+.general-error {
+  margin-bottom: var(--space, 1rem);
+}
+
+.submit-btn {
+  width: 100%;
+}
+
+@media (min-width: 800px) {
+  .submit-btn {
+    width: auto;
+  }
+}
+
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.checkout-main :is(.checkout-layout, .empty-cart, .field, .error, .summary-unavailable)[hidden] {
+  display: none !important;
+}

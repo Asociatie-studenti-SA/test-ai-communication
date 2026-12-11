@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout - PizzaSwarm</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/checkout.css">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">PizzaSwarm</a><nav><a href="/">Menu</a><a href="/checkout.html">Checkout <span class="cart-count" data-cart-count>0</span></a><a href="/track.html">Track order</a></nav></header>
+<main class="checkout-main">
+  <h1>Checkout</h1>
+
+  <section id="empty-cart" class="card empty-cart" hidden>
+    <h2>Your cart is empty</h2>
+    <p>Add some pizza from the menu first, then come back to checkout.</p>
+    <p><a class="btn btn-primary" href="/">Back to the menu</a></p>
+  </section>
+
+  <div id="checkout-block" class="checkout-layout">
+    <section class="card order-summary" id="order-summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Order summary</h2>
+      <p id="summary-mode" class="summary-mode"></p>
+      <ul id="summary-lines" class="summary-lines"></ul>
+      <p id="summary-unavailable" class="summary-unavailable" hidden>Totals unavailable</p>
+      <dl class="summary-totals">
+        <div class="summary-row">
+          <dt>Subtotal</dt>
+          <dd id="summary-subtotal" data-summary-subtotal>&mdash;</dd>
+        </div>
+        <div class="summary-row">
+          <dt>Delivery fee</dt>
+          <dd id="summary-delivery-fee" data-summary-delivery-fee>&mdash;</dd>
+        </div>
+        <div class="summary-row summary-total">
+          <dt>Total</dt>
+          <dd id="summary-total" data-summary-total>&mdash;</dd>
+        </div>
+      </dl>
+    </section>
+
+    <form id="checkout-form" class="card checkout-form" novalidate>
+      <h2>Your details</h2>
+
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" name="name" type="text" autocomplete="name">
+        <p class="error" data-error-for="name" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" type="tel" autocomplete="tel">
+        <p class="error" data-error-for="phone" hidden></p>
+      </div>
+
+      <div class="field" id="address-field">
+        <label for="address">Address</label>
+        <input id="address" name="address" type="text" autocomplete="street-address">
+        <p class="error" data-error-for="address" hidden></p>
+      </div>
+
+      <fieldset class="field payment-field">
+        <legend>Payment</legend>
+        <label class="payment-option">
+          <input id="payment-cash" type="radio" name="payment" value="cash" checked> Cash
+        </label>
+        <label class="payment-option">
+          <input id="payment-card" type="radio" name="payment" value="card"> Card
+        </label>
+        <p class="error" data-error-for="payment" hidden></p>
+      </fieldset>
+
+      <p class="error general-error" id="general-error" data-error-for="general" data-error-general hidden></p>
+
+      <button class="btn btn-primary submit-btn" id="place-order-btn" type="submit">Place order</button>
+    </form>
+  </div>
+</main>
+<script type="module" src="/js/checkout-page.js"></script>
+</body>
+</html>
