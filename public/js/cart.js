@@ -191,15 +191,7 @@ export function clearCart(storage) {
 }
 
 export function itemCount(cart) {
-  if (!isPlainObject(cart) || !Array.isArray(cart.items)) {
-    return 0;
-  }
-  let total = 0;
-  for (const item of cart.items) {
-    if (!isPlainObject(item)) continue;
-    if (typeof item.qty !== "number" || !Number.isFinite(item.qty)) continue;
-    const qty = Math.trunc(item.qty);
-    if (qty > 0) total += qty;
-  }
-  return total;
+  // Same normalization as every other function: lines are clamped to 1..20
+  // and lines without a numeric qty are dropped, exactly as loadCart does.
+  return normalizeCart(cart).items.reduce((total, item) => total + item.qty, 0);
 }

@@ -23,6 +23,28 @@
   font-weight: 600;
 }
 
+.menu-grid:focus {
+  outline: none;
+}
+
+.menu-grid:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+.api-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) / 2) var(--space);
+  margin-bottom: var(--space);
+}
+
+.api-message p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
 .menu-loading {
   color: var(--color-muted);
 }
@@ -36,7 +58,7 @@
   }
 
   .page-title,
-  #api-message {
+  .api-message {
     grid-column: 1 / -1;
   }
 
@@ -57,7 +79,8 @@
     grid-column: 2;
     position: sticky;
     top: var(--space);
-    margin-top: 0;
+    max-height: calc(100vh - 2 * var(--space));
+    overflow-y: auto;
   }
 }
 
@@ -124,6 +147,18 @@
   max-width: 6rem;
 }
 
+.view-cart-link a,
+.feedback-cart-link {
+  color: var(--color-primary);
+}
+
+.feedback-cart-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.25rem;
+}
+
 .add-feedback {
   min-height: 1.5em;
   margin: calc(var(--space) / 2) 0 0;
@@ -177,10 +212,8 @@
   margin-bottom: 0;
 }
 
-.cart-line-qty input {
+.cart-line-qty .input {
   width: 4.5rem;
-  min-height: 44px;
-  margin-bottom: 0;
 }
 
 .cart-mode {
@@ -224,4 +257,24 @@
 
 .cart-totals-note {
   color: var(--color-muted);
+}
+
+.cart-totals-note.status-error {
+  color: var(--color-error);
+}
+
+.cart-totals[aria-busy="true"] .cart-totals-note {
+  font-style: italic;
+}
+
+/* Wide screens: the cart sits beside the menu, so no "View cart" link and no
+   stacked-layout top margin. Kept last so it overrides the base rules above. */
+@media (min-width: 1100px) {
+  .feedback-cart-link {
+    display: none;
+  }
+
+  .cart-panel {
+    margin-top: 0;
+  }
 }

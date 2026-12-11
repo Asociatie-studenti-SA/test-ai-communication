@@ -408,6 +408,23 @@ test("itemCount is 0 for invalid carts", () => {
   }
 });
 
+test("itemCount clamps each line to 1..20 like the other cart functions", () => {
+  const line = (qty) => ({ pizzaId: "margherita", size: "M", extras: [], qty });
+  assert.equal(itemCount({ items: [line(50)] }), 20);
+  assert.equal(itemCount({ items: [line(0.5)] }), 1);
+  assert.equal(itemCount({ items: [line(0)] }), 1);
+  assert.equal(itemCount({ items: [line(-4)] }), 1);
+  assert.equal(itemCount({ items: [line(50), line(0.5), line(3)] }), 24);
+});
+
+test("itemCount ignores a line whose qty is the string '3', matching loadCart", () => {
+  const cart = { mode: "delivery", items: [{ pizzaId: "margherita", size: "M", extras: [], qty: "3" }] };
+  assert.equal(itemCount(cart), 0);
+  assert.equal(loadCart(mockStorage({ [KEY]: JSON.stringify(cart) })).items.length, 0);
+  const mixed = { items: [cart.items[0], { pizzaId: "veggie", size: "L", extras: [], qty: 2 }] };
+  assert.equal(itemCount(mixed), 2);
+});
+
 // purity
 
 test("cart operations never mutate their arguments (snapshots)", () => {

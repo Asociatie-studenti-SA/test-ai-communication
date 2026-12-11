@@ -5,6 +5,8 @@
   --radius: 10px;
   --space: 1rem;
   --color-border: #e8ddd0;
+  --color-field-border: #8a7a68;
+  --color-surface: #fff;
   --color-muted: #5a4a3a;
   --color-success: #27632a;
   --color-error: #c0392b;
@@ -55,11 +57,14 @@ main {
   justify-content: space-between;
   gap: calc(var(--space) / 2) var(--space);
   padding: calc(var(--space) / 2) var(--space);
-  background: #fff;
-  border-bottom: 1px solid #e8ddd0;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .site-header .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--color-primary);
   font-size: 1.25rem;
   font-weight: 700;
@@ -76,6 +81,7 @@ main {
 .site-header nav a {
   display: inline-flex;
   align-items: center;
+  gap: 0.35rem;
   min-height: 44px;
   padding-inline: 0.5rem;
   color: var(--color-text);
@@ -108,7 +114,7 @@ main {
   padding: 0.55rem 1rem;
   border: 1px solid var(--color-primary);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-primary);
   font: inherit;
   font-weight: 600;
@@ -129,13 +135,13 @@ main {
 }
 
 .btn[disabled],
-.btn-primary[disabled] {
+.btn[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
 .card {
-  background: #fff;
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: var(--space);
@@ -148,21 +154,27 @@ label {
   font-weight: 600;
 }
 
-/* Full-width field styling is scoped to .field wrappers so inputs elsewhere
-   (checkbox/label rows, cart qty, ...) keep their component-specific sizing. */
+/* Shared field styling: every input, select and textarea inside a .field
+   wrapper, or any control with the .input class (e.g. the cart qty). */
+.input,
 .field input,
 .field select,
 .field textarea {
   display: block;
   width: 100%;
   min-height: 44px;
-  margin-bottom: var(--space);
   padding: 0.55rem 0.65rem;
-  border: 1px solid #8a7a68;
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+}
+
+.field input,
+.field select,
+.field textarea {
+  margin-bottom: var(--space);
 }
 
 .field input[type="checkbox"],
@@ -178,6 +190,7 @@ label {
   resize: vertical;
 }
 
+.input:focus,
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
