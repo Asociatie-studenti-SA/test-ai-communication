@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen — PizzaSwarm</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/kitchen.css">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">PizzaSwarm</a><nav><a href="/">Menu</a><a href="/checkout.html">Checkout <span class="cart-count" data-cart-count>0</span></a><a href="/track.html">Track order</a></nav></header>
+<main class="kitchen-main">
+<h1>Kitchen</h1>
+<section id="kitchen-key-block" class="kitchen-key card">
+<label for="kitchen-key">Kitchen key</label>
+<input id="kitchen-key" type="password" autocomplete="current-password" placeholder="Enter kitchen key">
+<button id="use-key" class="btn btn-primary" type="button">Use key</button>
+<p class="hint">Staff only: enter the kitchen key to view and update open orders. The key is kept only in this browser tab (sessionStorage).</p>
+</section>
+<p id="kitchen-alert" class="kitchen-alert" role="alert" hidden></p>
+<div id="orders" class="orders"></div>
+<p id="no-open-orders" class="empty-message" hidden>No open orders</p>
+</main>
+<script type="module" src="/js/kitchen-page.js"></script>
+</body>
+</html>

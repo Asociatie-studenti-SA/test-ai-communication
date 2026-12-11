@@ -1,0 +1,197 @@
+/* Kitchen page. Shared variables, header, .btn, .card, .cart-count and the
+   responsive base come from /css/base.css (S4). This file only adds
+   kitchen-specific rules. */
+
+[hidden] {
+  display: none !important;
+}
+
+.kitchen-main {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space, 1rem);
+}
+
+.kitchen-main h1 {
+  margin: 0 0 var(--space, 1rem);
+  color: var(--color-primary, #c0392b);
+}
+
+.kitchen-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: var(--space, 1rem);
+}
+
+.kitchen-key label {
+  font-weight: 700;
+}
+
+.kitchen-key input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #c9b8a3;
+  border-radius: var(--radius, 10px);
+  background: #ffffff;
+  color: var(--color-text, #2d2d2d);
+  font: inherit;
+}
+
+.kitchen-key .hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: #6b5d4f;
+  font-size: 0.875rem;
+}
+
+.kitchen-alert {
+  margin: 0 0 var(--space, 1rem);
+  padding: 0.75rem var(--space, 1rem);
+  border: 1px solid var(--color-primary, #c0392b);
+  border-radius: var(--radius, 10px);
+  background: #fdecea;
+  color: var(--color-primary, #c0392b);
+  font-weight: 700;
+}
+
+.orders {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space, 1rem) * 1.5);
+}
+
+/* Distinct accent per status column. */
+.order-group {
+  --status-accent: #8a7a68;
+}
+
+.order-group[data-status="RECEIVED"] {
+  --status-accent: #2e86c1;
+}
+
+.order-group[data-status="PREPARING"] {
+  --status-accent: #d4ac0d;
+}
+
+.order-group[data-status="BAKING"] {
+  --status-accent: #ca6f1e;
+}
+
+.order-group[data-status="OUT_FOR_DELIVERY"] {
+  --status-accent: #8e44ad;
+}
+
+.order-group[data-status="READY_FOR_PICKUP"] {
+  --status-accent: #1e8449;
+}
+
+.order-group-heading {
+  margin: 0 0 0.5rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 3px solid var(--status-accent);
+  color: var(--color-text, #2d2d2d);
+}
+
+.order-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: var(--space, 1rem);
+}
+
+.order-card {
+  border-left: 5px solid var(--status-accent);
+}
+
+.order-card h3 {
+  margin: 0 0 0.5rem;
+  color: var(--color-primary, #c0392b);
+}
+
+.order-card p {
+  margin: 0.25rem 0;
+}
+
+.order-age {
+  font-weight: 700;
+  color: #6b5d4f;
+}
+
+.order-age-late {
+  color: var(--color-primary, #c0392b);
+}
+
+.order-age-late::after {
+  content: " — late";
+}
+
+.order-lines {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+/* A card with a POST in flight is visibly inert until the request settles. */
+.order-card.is-busy {
+  opacity: 0.6;
+}
+
+/* Kitchen-size action buttons. */
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.order-actions .btn {
+  min-height: 48px;
+  font-size: 1.05rem;
+  padding: 0.6rem 1.1rem;
+}
+
+/* Cancel sits apart from Advance in colour and placement. */
+.order-actions .cancel-button {
+  margin-left: auto;
+  border-color: #922b21;
+  color: #922b21;
+  background: #ffffff;
+}
+
+.order-actions .cancel-button.is-armed {
+  background: #922b21;
+  color: #ffffff;
+}
+
+.empty-message {
+  padding: var(--space, 1rem);
+  border: 1px dashed #c9b8a3;
+  border-radius: var(--radius, 10px);
+  background: #ffffff;
+  text-align: center;
+}
+
+/* Narrow screens: stack full-width buttons for easy tapping. */
+@media (max-width: 480px) {
+  .kitchen-key {
+    align-items: stretch;
+  }
+
+  .kitchen-key .btn {
+    width: 100%;
+  }
+
+  .order-actions {
+    flex-direction: column;
+  }
+
+  .order-actions .btn {
+    width: 100%;
+  }
+
+  .order-actions .cancel-button {
+    margin-left: 0;
+  }
+}
