@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track your order | PizzaSwarm</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/track.css">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">PizzaSwarm</a><nav><a href="/">Menu</a><a href="/checkout.html">Checkout <span class="cart-count" data-cart-count>0</span></a><a href="/track.html">Track order</a></nav></header>
+<main class="track-page">
+  <h1>Track your order</h1>
+  <form id="track-form" class="track-form">
+    <div class="track-form-row">
+      <label for="order-id">Order id</label>
+      <input id="order-id" name="id" type="text" placeholder="e.g. PZ-7K3QX2" autocomplete="off">
+      <button class="btn btn-primary" type="submit">Track</button>
+    </div>
+  </form>
+  <p id="track-message" class="track-message" role="status" aria-live="polite"></p>
+  <!-- Dedicated live region for status change announcements -->
+  <span id="live-announcer" role="status" aria-live="polite" class="visually-hidden"></span>
+  <section id="order-section" class="card order-section" hidden>
+    <h2>Order <span id="order-display-id"></span></h2>
+    <p id="cancelled-banner" class="cancelled-banner" role="alert" hidden>This order was cancelled.</p>
+    <p id="order-status" class="order-status"></p>
+    <p id="order-eta" class="order-eta"></p>
+    <ol id="order-steps" class="timeline" aria-label="Order progress"></ol>
+    <dl class="order-facts">
+      <div class="order-fact-row" id="order-name-row" hidden>
+        <dt>Name</dt>
+        <dd id="order-name"></dd>
+      </div>
+      <div class="order-fact-row">
+        <dt>Mode</dt>
+        <dd id="order-mode"></dd>
+      </div>
+      <div class="order-fact-row">
+        <dt>Payment</dt>
+        <dd id="order-payment"></dd>
+      </div>
+      <div class="order-fact-row">
+        <dt>Total</dt>
+        <dd id="order-total"></dd>
+      </div>
+    </dl>
+  </section>
+</main>
+<script type="module" src="/js/track-page.js"></script>
+</body>
+</html>

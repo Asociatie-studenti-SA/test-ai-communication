@@ -1,0 +1,216 @@
+/* Track page only. Uses base.css variables with fallbacks so the page still
+   looks sane before base.css merges. */
+
+/* Visually hidden: readable by screen readers, invisible on screen */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.track-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--space, 1rem);
+  color: var(--color-text, #2d2d2d);
+}
+
+.track-page *,
+.track-page *::before,
+.track-page *::after {
+  box-sizing: border-box;
+}
+
+.track-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space, 1rem) / 2);
+}
+
+.track-form-row label {
+  font-weight: 700;
+}
+
+.track-form-row input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  /* min-height 44px for touch target accessibility */
+  min-height: 44px;
+  padding: calc(var(--space, 1rem) / 2);
+  border: 1px solid var(--color-text, #2d2d2d);
+  border-radius: var(--radius, 10px);
+  font: inherit;
+}
+
+.track-message {
+  min-height: 1.5em;
+  margin: var(--space, 1rem) 0;
+}
+
+.order-section {
+  margin-top: var(--space, 1rem);
+  padding: var(--space, 1rem);
+  border-radius: var(--radius, 10px);
+}
+
+.order-section[hidden] {
+  display: none;
+}
+
+.order-status {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.order-eta {
+  font-weight: 700;
+  color: var(--color-primary, #c0392b);
+}
+
+.cancelled-banner {
+  padding: calc(var(--space, 1rem) / 2) var(--space, 1rem);
+  border: 2px solid #6b0000;
+  border-radius: var(--radius, 10px);
+  background: #4a4a4a;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.cancelled-banner[hidden] {
+  display: none;
+}
+
+.order-section.cancelled .order-status {
+  color: #6b0000;
+}
+
+.timeline {
+  margin: var(--space, 1rem) 0;
+  padding: 0 0 0 1.75rem;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  padding: calc(var(--space, 1rem) / 2) 0;
+  color: #6b6b6b;
+}
+
+/* Upcoming steps: dot border must be #767676 or darker for WCAG AA contrast */
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: -1.75rem;
+  top: 0.65rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid #767676;
+  border-radius: 50%;
+  background: var(--color-bg, #fffaf3);
+}
+
+.timeline li.done {
+  color: var(--color-text, #2d2d2d);
+}
+
+.timeline li.done::before {
+  border-color: var(--color-primary, #c0392b);
+  background: var(--color-primary, #c0392b);
+}
+
+.timeline li.current {
+  color: var(--color-primary, #c0392b);
+  font-weight: 700;
+}
+
+.timeline li.current::before {
+  border-color: var(--color-primary, #c0392b);
+  background: var(--color-bg, #fffaf3);
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.25);
+}
+
+.timeline li.upcoming {
+  color: #6b6b6b;
+}
+
+/* Cancelled: mark all regular steps as reached (greyed), cancelled step as current */
+.timeline.cancelled li {
+  color: #6b6b6b;
+}
+
+.timeline.cancelled li::before {
+  border-color: #767676;
+  background: var(--color-bg, #fffaf3);
+}
+
+.timeline.cancelled li.cancelled-step {
+  color: #6b0000;
+  font-weight: 700;
+}
+
+.timeline.cancelled li.cancelled-step::before {
+  border-color: #6b0000;
+  background: var(--color-bg, #fffaf3);
+  box-shadow: 0 0 0 3px rgba(107, 0, 0, 0.2);
+}
+
+.step-check {
+  color: var(--color-primary, #c0392b);
+  font-weight: 700;
+}
+
+.order-facts {
+  margin: var(--space, 1rem) 0 0;
+}
+
+.order-fact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space, 1rem) / 2);
+  padding: calc(var(--space, 1rem) / 4) 0;
+}
+
+.order-fact-row dt {
+  min-width: 5.5rem;
+  font-weight: 700;
+}
+
+.order-fact-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+  .track-page {
+    padding: calc(var(--space, 1rem) * 2) var(--space, 1rem);
+  }
+
+  .timeline {
+    display: flex;
+    padding: 0;
+    list-style: none;
+  }
+
+  .timeline li {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 2rem calc(var(--space, 1rem) / 2) 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .timeline li::before {
+    left: 50%;
+    top: 0.65rem;
+    transform: translateX(-50%);
+  }
+}
