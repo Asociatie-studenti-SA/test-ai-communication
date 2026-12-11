@@ -111,7 +111,9 @@ export function groupByStatus(orders) {
 export function nextStatus(order) {
   if (!hasStatus(order)) return null;
   // Only the two SPEC modes have a defined flow; anything else has no next step.
-  const flow = FLOWS[order.mode];
+  // Object.hasOwn guards "__proto__"/"constructor" modes (plain lookup would
+  // find Object.prototype instead of undefined).
+  const flow = Object.hasOwn(FLOWS, order.mode) ? FLOWS[order.mode] : null;
   if (!flow) return null;
   const index = flow.indexOf(order.status);
   if (index === -1 || index >= flow.length - 1) return null;

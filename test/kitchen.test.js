@@ -264,6 +264,8 @@ test("nextStatus returns null for any mode other than exactly delivery or pickup
   assert.equal(nextStatus({ id: "1", status: "BAKING" }), null);
   assert.equal(nextStatus(order("1", "Delivery", "BAKING")), null);
   assert.equal(nextStatus(order("1", "PICKUP", "RECEIVED")), null);
+  assert.equal(nextStatus(order("1", "__proto__", "RECEIVED")), null);
+  assert.equal(nextStatus(order("1", "constructor", "RECEIVED")), null);
 });
 
 test("nextStatus returns null for invalid orders", () => {
