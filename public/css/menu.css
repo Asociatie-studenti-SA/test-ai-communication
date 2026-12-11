@@ -1,0 +1,171 @@
+.menu-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space);
+  margin-bottom: calc(var(--space) * 2);
+}
+
+@media (min-width: 700px) {
+  .menu-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .menu-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.page-title {
+  margin-top: 0;
+}
+
+.pizza-card h3 {
+  margin-top: 0;
+  margin-bottom: calc(var(--space) / 4);
+}
+
+.pizza-card .description {
+  margin-top: 0;
+  color: #5a4a3a;
+}
+
+.badge-vegetarian {
+  display: inline-block;
+  margin-bottom: calc(var(--space) / 2);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #e7f4e3;
+  color: #27632a;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pizza-price {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.pizza-card fieldset {
+  border: 1px solid #e8ddd0;
+  border-radius: var(--radius);
+  margin: 0 0 var(--space);
+  padding: calc(var(--space) / 2) var(--space);
+}
+
+.pizza-card legend {
+  font-weight: 600;
+  padding-inline: calc(var(--space) / 4);
+}
+
+.extra-option {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) / 2);
+  font-weight: 400;
+  margin-bottom: calc(var(--space) / 4);
+  cursor: pointer;
+}
+
+.extra-option input {
+  margin-bottom: 0;
+}
+
+.qty-field input {
+  max-width: 6rem;
+}
+
+.add-feedback {
+  min-height: 1.5em;
+  margin: calc(var(--space) / 2) 0 0;
+  color: #27632a;
+  font-weight: 600;
+}
+
+.cart-panel {
+  margin-top: calc(var(--space) * 2);
+}
+
+.cart-panel h2 {
+  margin-top: 0;
+}
+
+.cart-lines {
+  list-style: none;
+  margin: 0 0 var(--space);
+  padding: 0;
+}
+
+.cart-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(var(--space) / 2) var(--space);
+  padding: calc(var(--space) / 2) 0;
+  border-bottom: 1px solid #e8ddd0;
+}
+
+.cart-line-details {
+  flex: 1 1 12rem;
+}
+
+.cart-line-name {
+  font-weight: 700;
+}
+
+.cart-line-meta {
+  color: #5a4a3a;
+  font-size: 0.9rem;
+}
+
+.cart-line-qty {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) / 2);
+}
+
+.cart-line-qty label {
+  margin-bottom: 0;
+}
+
+.cart-line-qty input {
+  width: 4.5rem;
+  margin-bottom: 0;
+}
+
+.cart-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  margin-bottom: var(--space);
+}
+
+.cart-mode label {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) / 4);
+  margin-bottom: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.cart-totals {
+  margin-bottom: var(--space);
+}
+
+.cart-totals p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space);
+  margin: calc(var(--space) / 4) 0;
+}
+
+.cart-total-row {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.cart-totals-note {
+  color: #5a4a3a;
+}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PizzaSwarm — Menu</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/menu.css">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">PizzaSwarm</a><nav><a href="/">Menu</a><a href="/checkout.html">Checkout <span class="cart-count" data-cart-count>0</span></a><a href="/track.html">Track order</a></nav></header>
+<main>
+  <h1 class="page-title">Menu</h1>
+  <p id="api-message" class="error" role="alert" hidden></p>
+  <section aria-labelledby="menu-heading">
+    <h2 id="menu-heading" hidden>Our pizzas</h2>
+    <div id="menu-grid" class="menu-grid"></div>
+  </section>
+  <section class="cart-panel card" aria-labelledby="cart-heading">
+    <h2 id="cart-heading">Your cart</h2>
+    <ul id="cart-lines" class="cart-lines"></ul>
+    <div class="cart-mode" role="radiogroup" aria-label="Delivery or pickup">
+      <label><input type="radio" name="cart-mode" value="delivery" checked> Delivery</label>
+      <label><input type="radio" name="cart-mode" value="pickup"> Pickup</label>
+    </div>
+    <div id="cart-totals" class="cart-totals" aria-live="polite">
+      <p><span>Subtotal</span><span id="cart-subtotal">—</span></p>
+      <p><span>Delivery fee</span><span id="cart-delivery-fee">—</span></p>
+      <p class="cart-total-row"><span>Total</span><span id="cart-total">—</span></p>
+      <p id="cart-totals-note" class="cart-totals-note"></p>
+    </div>
+    <a id="cart-checkout-link" class="btn btn-primary" href="/checkout.html" hidden>Go to checkout</a>
+  </section>
+</main>
+<script type="module" src="/js/menu-page.js"></script>
+</body>
+</html>
