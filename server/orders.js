@@ -1,6 +1,10 @@
 // PizzaSwarm orders store (SPEC section 5).
 // Persists as a JSON array of orders; writes are serialized through a
 // single promise queue and written atomically via `${file}.tmp` + rename.
+// Hardening (S2b): in-memory state is committed only after the write to
+// disk succeeds, so reads never observe an order/status that is not yet
+// persisted; the mode is validated with Object.hasOwn; the loaded file is
+// validated strictly; files are written with mode 0o600 and fsynced.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -15,6 +19,7 @@ export const FINAL = ["DELIVERED", "PICKED_UP", "CANCELLED"];
 
 const CANCELLABLE = ["RECEIVED", "PREPARING"];
 const ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const KNOWN_STATUSES = new Set([...STATUSES.delivery, ...STATUSES.pickup, "CANCELLED"]);
 
 export class OrderError extends Error {
   constructor(code, message) {
@@ -33,8 +38,24 @@ function normalizeNow(now) {
   return new Date(now()).toISOString();
 }
 
+function isPlainRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function validateLoadedOrders(parsed, file) {
+  const invalid = () => new Error(`Invalid orders file: ${file}`);
+  if (!Array.isArray(parsed)) throw invalid();
+  for (const order of parsed) {
+    if (!isPlainRecord(order)) throw invalid();
+    if (typeof order.id !== "string" || order.id.length === 0) throw invalid();
+    if (!KNOWN_STATUSES.has(order.status)) throw invalid();
+    if (!Array.isArray(order.history)) throw invalid();
+  }
+  return parsed;
+}
+
 export function createOrderStore({ file = null, now = () => new Date() } = {}) {
-  let orders = [];
+  const byId = new Map();
   const seqById = new Map();
   let nextSeq = 0;
 
@@ -48,20 +69,17 @@ export function createOrderStore({ file = null, now = () => new Date() } = {}) {
       raw = null;
     }
     if (raw !== null && raw.trim() !== "") {
-      const parsed = JSON.parse(raw);
-      const arr = Array.isArray(parsed)
-        ? parsed
-        : parsed && Array.isArray(parsed.orders)
-          ? parsed.orders
-          : null;
-      if (!arr) {
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
         throw new Error(`Invalid orders file: ${file}`);
       }
-      orders = arr;
+      for (const order of validateLoadedOrders(parsed, file)) {
+        byId.set(order.id, order);
+        seqById.set(order.id, nextSeq++);
+      }
     }
-  }
-  for (const order of orders) {
-    seqById.set(order.id, nextSeq++);
   }
 
   // Single promise queue serializing every mutation (and thus every write).
@@ -75,13 +93,26 @@ export function createOrderStore({ file = null, now = () => new Date() } = {}) {
     return run;
   }
 
-  async function persist() {
+  // Persist a candidate snapshot. Callers commit it to `byId` only after
+  // this resolves, so a failed write leaves in-memory state unchanged.
+  async function persist(candidate) {
     if (file === null || file === undefined) return;
     const dir = path.dirname(file);
     await fs.promises.mkdir(dir, { recursive: true });
     const tmp = `${file}.tmp`;
-    await fs.promises.writeFile(tmp, `${JSON.stringify(orders, null, 2)}\n`, "utf8");
-    await fs.promises.rename(tmp, file);
+    try {
+      const handle = await fs.promises.open(tmp, "w", 0o600);
+      try {
+        await handle.writeFile(`${JSON.stringify(candidate, null, 2)}\n`, "utf8");
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      await fs.promises.rename(tmp, file);
+    } catch (err) {
+      await fs.promises.rm(tmp, { force: true }).catch(() => {});
+      throw err;
+    }
   }
 
   function generateId() {
@@ -91,41 +122,40 @@ export function createOrderStore({ file = null, now = () => new Date() } = {}) {
         suffix += ID_ALPHABET[crypto.randomInt(ID_ALPHABET.length)];
       }
       const id = `PZ-${suffix}`;
-      if (!orders.some((o) => o.id === id)) return id;
+      if (!byId.has(id)) return id;
     }
-  }
-
-  async function transition(order, nextStatus) {
-    const prevStatus = order.status;
-    const prevUpdatedAt = order.updatedAt;
-    const prevHistoryLength = order.history.length;
-    const at = normalizeNow(now);
-    order.status = nextStatus;
-    order.updatedAt = at;
-    order.history.push({ status: nextStatus, at });
-    try {
-      await persist();
-    } catch (err) {
-      order.status = prevStatus;
-      order.updatedAt = prevUpdatedAt;
-      order.history.length = prevHistoryLength;
-      throw err;
-    }
-    return clone(order);
   }
 
   function findOrThrow(id) {
-    const order = orders.find((o) => o.id === id);
+    const order = byId.get(id);
     if (!order) {
       throw new OrderError("NOT_FOUND", `Order not found: ${id}`);
     }
     return order;
   }
 
+  // Build the successor order without mutating the committed one, persist
+  // the candidate state, and only then commit it.
+  async function transition(id, nextStatus) {
+    const current = byId.get(id);
+    const at = normalizeNow(now);
+    const next = clone(current);
+    next.status = nextStatus;
+    next.updatedAt = at;
+    next.history.push({ status: nextStatus, at });
+    const candidate = [...byId.values()].map((o) => (o.id === id ? next : o));
+    await persist(candidate);
+    byId.set(id, next);
+    return clone(next);
+  }
+
   return {
     create(input = {}) {
       return enqueue(async () => {
         const { customer, mode, payment, priced } = input ?? {};
+        if (!Object.hasOwn(STATUSES, mode)) {
+          throw new OrderError("BAD_MODE", `Unknown mode: ${mode}`);
+        }
         const at = normalizeNow(now);
         const order = {
           id: generateId(),
@@ -146,27 +176,21 @@ export function createOrderStore({ file = null, now = () => new Date() } = {}) {
           totalCents: priced?.totalCents,
           etaMinutes: mode === "pickup" ? 20 : 40,
         };
-        orders.push(order);
+        await persist([...byId.values(), order]);
+        byId.set(order.id, order);
         seqById.set(order.id, nextSeq++);
-        try {
-          await persist();
-        } catch (err) {
-          orders = orders.filter((o) => o !== order);
-          seqById.delete(order.id);
-          throw err;
-        }
         return clone(order);
       });
     },
 
     get(id) {
-      const order = orders.find((o) => o.id === id);
+      const order = byId.get(id);
       return order ? clone(order) : null;
     },
 
     list({ status } = {}) {
       const selected =
-        status === undefined ? [...orders] : orders.filter((o) => o.status === status);
+        status === undefined ? [...byId.values()] : [...byId.values()].filter((o) => o.status === status);
       selected.sort((a, b) => {
         const ta = Date.parse(a.createdAt);
         const tb = Date.parse(b.createdAt);
@@ -187,7 +211,13 @@ export function createOrderStore({ file = null, now = () => new Date() } = {}) {
             `Order ${order.id} is in final status ${order.status}`,
           );
         }
-        const flow = STATUSES[order.mode] ?? STATUSES.delivery;
+        const flow = Object.hasOwn(STATUSES, order.mode) ? STATUSES[order.mode] : null;
+        if (!flow) {
+          throw new OrderError(
+            "FINAL_STATUS",
+            `Order ${order.id} cannot advance: unknown mode ${order.mode}`,
+          );
+        }
         const idx = flow.indexOf(order.status);
         if (idx === -1 || idx === flow.length - 1) {
           throw new OrderError(
@@ -195,7 +225,7 @@ export function createOrderStore({ file = null, now = () => new Date() } = {}) {
             `Order ${order.id} cannot advance from ${order.status}`,
           );
         }
-        return transition(order, flow[idx + 1]);
+        return transition(id, flow[idx + 1]);
       });
     },
 
@@ -210,7 +240,7 @@ export function createOrderStore({ file = null, now = () => new Date() } = {}) {
             `Order ${order.id} cannot be cancelled from ${order.status}`,
           );
         }
-        return transition(order, "CANCELLED");
+        return transition(id, "CANCELLED");
       });
     },
   };

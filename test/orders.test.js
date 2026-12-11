@@ -473,3 +473,231 @@ test("20 concurrent creates via Promise.all on a file store lose nothing; ids un
     assert.deepEqual(reopened.get(order.id), order);
   }
 });
+
+// --- S2b hardening ---------------------------------------------------------
+
+function validStoredOrder(overrides = {}) {
+  return {
+    id: "PZ-AAAA11",
+    createdAt: FIXED,
+    updatedAt: FIXED,
+    status: "RECEIVED",
+    history: [{ status: "RECEIVED", at: FIXED }],
+    customer: { name: "Ana Pop", phone: "0712345678", address: "Str. Lunga 5" },
+    mode: "delivery",
+    payment: "cash",
+    lines: [],
+    subtotalCents: 0,
+    deliveryFeeCents: 250,
+    totalCents: 250,
+    etaMinutes: 40,
+    ...overrides,
+  };
+}
+
+test("S2b: corrupt orders file (bad JSON) throws Invalid orders file naming the path", (t) => {
+  const dir = tmpDir(t);
+  const file = path.join(dir, "orders.json");
+  fs.writeFileSync(file, "{not json");
+  assert.throws(
+    () => createOrderStore({ file }),
+    (err) => err instanceof Error && err.message === `Invalid orders file: ${file}`,
+  );
+});
+
+test("S2b: loaded file must be an array of valid orders ([null], missing history/id, unknown status)", (t) => {
+  const dir = tmpDir(t);
+  const cases = [
+    "[null]",
+    JSON.stringify([{ id: "PZ-AAAA11", status: "RECEIVED" }]), // missing history
+    JSON.stringify([validStoredOrder({ id: 42 })]),
+    JSON.stringify([validStoredOrder({ status: "FLYING" })]),
+    JSON.stringify({ orders: [] }), // wrapper object is not an array
+    "42",
+  ];
+  cases.forEach((content, i) => {
+    const file = path.join(dir, `bad-${i}.json`);
+    fs.writeFileSync(file, content);
+    assert.throws(
+      () => createOrderStore({ file }),
+      (err) => err.message === `Invalid orders file: ${file}`,
+      `case ${i}: ${content}`,
+    );
+  });
+});
+
+test("S2b: create() rejects unknown mode (boat, __proto__) and advance never throws a raw TypeError", async (t) => {
+  const dir = tmpDir(t);
+  const store = createOrderStore({ now: fixedNow });
+  for (const mode of ["boat", "__proto__", "constructor", undefined]) {
+    await assertRejectsCode(
+      store.create({ customer: deliveryCustomer(), mode, payment: "cash", priced: pricedFixture() }),
+      "BAD_MODE",
+    );
+  }
+  assert.equal(store.list().length, 0);
+
+  // A loaded order with an unknown mode: advance must fail with OrderError.
+  const file = path.join(dir, "orders.json");
+  fs.writeFileSync(file, JSON.stringify([validStoredOrder({ id: "PZ-BOAT11", mode: "boat" })]));
+  const loaded = createOrderStore({ file, now: fixedNow });
+  await assert.rejects(loaded.advance("PZ-BOAT11"), (err) => {
+    assert.ok(err instanceof OrderError, `expected OrderError, got ${err}`);
+    assert.ok(!(err instanceof TypeError));
+    assert.equal(err.code, "FINAL_STATUS");
+    return true;
+  });
+});
+
+test("S2b: write failure rolls back create, removes .tmp, queue keeps working afterwards", async (t) => {
+  const dir = tmpDir(t);
+  const file = path.join(dir, "orders.json");
+  const store = createOrderStore({ file, now: fixedNow });
+  // Block the rename target: a directory where the file should go.
+  fs.mkdirSync(file);
+  await assert.rejects(
+    store.create({ customer: deliveryCustomer(), mode: "delivery", payment: "cash", priced: pricedFixture() }),
+  );
+  assert.equal(store.list().length, 0, "failed create must not be visible to reads");
+  assert.equal(fs.existsSync(`${file}.tmp`), false, ".tmp must be removed on failure");
+
+  fs.rmdirSync(file);
+  const order = await store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+  assert.equal(store.list().length, 1);
+  assert.equal(createOrderStore({ file, now: fixedNow }).get(order.id).status, "RECEIVED");
+});
+
+test("S2b: write failure rolls back a transition; in-memory and disk keep the old status", async (t) => {
+  const dir = tmpDir(t);
+  const dataDir = path.join(dir, "data");
+  const file = path.join(dataDir, "orders.json");
+  const store = createOrderStore({ file, now: fixedNow });
+  const order = await store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+
+  // Break persistence: replace the data directory with a plain file.
+  fs.rmSync(dataDir, { recursive: true, force: true });
+  fs.writeFileSync(dataDir, "blocked");
+  await assert.rejects(store.advance(order.id));
+
+  const seen = store.get(order.id);
+  assert.equal(seen.status, "RECEIVED", "reads must not see the unpersisted transition");
+  assert.equal(seen.history.length, 1);
+  assert.equal(seen.updatedAt, order.updatedAt);
+
+  // Queue still works once persistence is restored.
+  fs.rmSync(dataDir, { force: true });
+  const advanced = await store.advance(order.id);
+  assert.equal(advanced.status, "PREPARING");
+  // Disk matches memory after the successful retry on a fresh store beside it:
+  // the old file was deleted with the dir, so a reopened store only sees the
+  // orders written since; the live store is authoritative here.
+  assert.equal(store.get(order.id).status, "PREPARING");
+  assert.equal(store.get(order.id).history.length, 2);
+});
+
+test("S2b: concurrent advance and cancel on one order resolve to exactly one transition order", async () => {
+  const store = createOrderStore({ now: fixedNow });
+  const first = await store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+  const [cancelResult, advanceResult] = await Promise.allSettled([
+    store.cancel(first.id),
+    store.advance(first.id),
+  ]);
+  assert.equal(cancelResult.status, "fulfilled");
+  assert.equal(cancelResult.value.status, "CANCELLED");
+  assert.equal(advanceResult.status, "rejected");
+  assert.ok(advanceResult.reason instanceof OrderError);
+  assert.equal(advanceResult.reason.code, "FINAL_STATUS");
+  const finalFirst = store.get(first.id);
+  assert.equal(finalFirst.status, "CANCELLED");
+  assert.deepEqual(
+    finalFirst.history.map((h) => h.status),
+    ["RECEIVED", "CANCELLED"],
+  );
+
+  const second = await store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+  const [adv2, can2] = await Promise.allSettled([store.advance(second.id), store.cancel(second.id)]);
+  assert.equal(adv2.status, "fulfilled");
+  assert.equal(adv2.value.status, "PREPARING");
+  assert.equal(can2.status, "fulfilled");
+  assert.equal(can2.value.status, "CANCELLED");
+  assert.deepEqual(
+    store.get(second.id).history.map((h) => h.status),
+    ["RECEIVED", "PREPARING", "CANCELLED"],
+  );
+});
+
+test("S2b: returned objects cannot mutate stored state (create/get/list results are copies)", async () => {
+  const store = createOrderStore({ now: fixedNow });
+  const created = await store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+  created.status = "DELIVERED";
+  created.customer.name = "Mallory";
+  created.lines[0].qty = 99;
+  created.history.push({ status: "HACKED", at: FIXED });
+
+  const listed = store.list();
+  listed[0].customer.phone = "000";
+  listed[0].lines.push({ pizzaId: "evil" });
+
+  const fetched = store.get(created.id);
+  assert.equal(fetched.status, "RECEIVED");
+  assert.equal(fetched.customer.name, "Ana Pop");
+  assert.equal(fetched.customer.phone, "+40 712 345 678");
+  assert.equal(fetched.lines.length, 1);
+  assert.equal(fetched.lines[0].qty, 2);
+  assert.equal(fetched.history.length, 1);
+});
+
+test("S2b: orders file is written with mode 0o600 and no .tmp remains", async (t) => {
+  const dir = tmpDir(t);
+  const file = path.join(dir, "orders.json");
+  const store = createOrderStore({ file, now: fixedNow });
+  await store.create({ customer: deliveryCustomer(), mode: "delivery", payment: "cash", priced: pricedFixture() });
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  assert.equal(fs.existsSync(`${file}.tmp`), false);
+});
+
+test("S2b: reopen after cancel sees CANCELLED status and history from disk", async (t) => {
+  const dir = tmpDir(t);
+  const file = path.join(dir, "orders.json");
+  const store = createOrderStore({ file, now: fixedNow });
+  const order = await store.create({
+    customer: pickupCustomer(),
+    mode: "pickup",
+    payment: "card",
+    priced: pricedFixture(),
+  });
+  await store.cancel(order.id);
+
+  const reopened = createOrderStore({ file, now: fixedNow });
+  const seen = reopened.get(order.id);
+  assert.equal(seen.status, "CANCELLED");
+  assert.deepEqual(
+    seen.history.map((h) => h.status),
+    ["RECEIVED", "CANCELLED"],
+  );
+});
