@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu - PizzaSwarm</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/menu.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">PizzaSwarm</a>
+  <nav><a href="/">Menu</a><a href="/checkout.html">Checkout <span class="cart-count" data-cart-count>0</span></a><a href="/track.html">Track order</a></nav>
+</header>
+<main>
+  <h1 class="page-title">Menu</h1>
+  <div id="api-message" class="api-message card" hidden>
+    <p id="api-message-text" class="status-error" role="alert"></p>
+    <button id="menu-retry" class="btn" type="button">Retry</button>
+  </div>
+  <p class="view-cart-link"><a href="#cart-heading">View cart (<span data-view-cart-count>0</span>)</a></p>
+  <section class="menu-section" aria-labelledby="menu-heading">
+    <h2 id="menu-heading" class="visually-hidden">Our pizzas</h2>
+    <div id="menu-grid" class="menu-grid" tabindex="-1"><p class="menu-loading">Loading menu…</p></div>
+  </section>
+  <section id="cart-panel" class="cart-panel card" aria-labelledby="cart-heading">
+    <h2 id="cart-heading" tabindex="-1">Your cart</h2>
+    <p id="cart-live" class="visually-hidden" aria-live="polite"></p>
+    <ul id="cart-lines" class="cart-lines"></ul>
+    <div class="cart-mode" role="radiogroup" aria-label="Delivery or pickup">
+      <label><input type="radio" name="cart-mode" value="delivery" checked> Delivery</label>
+      <label><input type="radio" name="cart-mode" value="pickup"> Pickup</label>
+    </div>
+    <div id="cart-totals" class="cart-totals" aria-live="polite" aria-atomic="true" aria-busy="false">
+      <p><span>Subtotal</span><span id="cart-subtotal">—</span></p>
+      <p><span>Delivery fee</span><span id="cart-delivery-fee">—</span></p>
+      <p class="cart-total-row"><span>Total</span><span id="cart-total">—</span></p>
+      <p id="cart-totals-note" class="cart-totals-note"></p>
+    </div>
+    <a id="cart-checkout-link" class="btn btn-primary" href="/checkout.html" hidden>Go to checkout</a>
+  </section>
+</main>
+<script type="module" src="/js/menu-page.js"></script>
+</body>
+</html>
