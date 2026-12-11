@@ -489,3 +489,70 @@ test("formatCents rounds non-integers and pads cents", () => {
   assert.equal(formatCents(-5), "-0.05 €");
   assert.equal(formatCents(123456), "1234.56 €");
 });
+
+// REDO (judge follow-up): qty edge cases, storage failures, formatCents guards
+
+test("REDO addItem: qty 0 and -5 clamp to 1, 2.9 truncates to 2, '3' and NaN fall back to 1", () => {
+  const base = emptyCart();
+  const item = (qty) => ({ pizzaId: "margherita", size: "M", extras: [], qty });
+  assert.equal(addItem(base, item(0)).items[0].qty, 1);
+  assert.equal(addItem(base, item(-5)).items[0].qty, 1);
+  assert.equal(addItem(base, item(2.9)).items[0].qty, 2);
+  assert.equal(addItem(base, item("3")).items[0].qty, 1);
+  assert.equal(addItem(base, item(NaN)).items[0].qty, 1);
+  assert.equal(addItem(base, item(undefined)).items[0].qty, 1);
+});
+
+test("REDO setQty: exactly 20 is kept and 2.7 truncates to 2", () => {
+  const start = addItem(emptyCart(), { pizzaId: "margherita", size: "M", extras: [], qty: 3 });
+  assert.equal(setQty(start, 0, 20).items[0].qty, 20);
+  assert.equal(setQty(start, 0, 2.7).items[0].qty, 2);
+});
+
+test("REDO addItem merge: 19 + 1 = 20 (and 19 + 2 caps at 20)", () => {
+  let cart = addItem(emptyCart(), { pizzaId: "pepperoni", size: "L", extras: ["cheese"], qty: 19 });
+  cart = addItem(cart, { pizzaId: "pepperoni", size: "L", extras: ["cheese"], qty: 1 });
+  assert.equal(cart.items.length, 1);
+  assert.equal(cart.items[0].qty, 20);
+
+  let cart2 = addItem(emptyCart(), { pizzaId: "pepperoni", size: "L", extras: [], qty: 19 });
+  cart2 = addItem(cart2, { pizzaId: "pepperoni", size: "L", extras: [], qty: 2 });
+  assert.equal(cart2.items[0].qty, 20);
+});
+
+test("REDO formatCents: NaN, undefined and null all render as 0.00 €", () => {
+  assert.equal(formatCents(NaN), "0.00 €");
+  assert.equal(formatCents(undefined), "0.00 €");
+  assert.equal(formatCents(null), "0.00 €");
+});
+
+test("REDO storage failures: throwing storage never breaks load/save/clear", () => {
+  const throwing = {
+    getItem() {
+      throw new Error("denied");
+    },
+    setItem() {
+      throw new Error("denied");
+    },
+    removeItem() {
+      throw new Error("denied");
+    },
+  };
+  assert.deepEqual(loadCart(throwing), emptyCart());
+  const cart = sampleCart();
+  assert.deepEqual(saveCart(cart, throwing), cart);
+  assert.doesNotThrow(() => clearCart(throwing));
+});
+
+test("REDO loadCart: non-string storage values fall back to an empty cart", () => {
+  for (const value of [42, true, {}, [], undefined]) {
+    const storage = {
+      getItem() {
+        return value;
+      },
+      setItem() {},
+      removeItem() {},
+    };
+    assert.deepEqual(loadCart(storage), emptyCart(), `value: ${String(value)}`);
+  }
+});

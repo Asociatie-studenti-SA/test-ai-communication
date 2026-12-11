@@ -12,18 +12,20 @@
 <main>
   <h1 class="page-title">Menu</h1>
   <p id="api-message" class="error" role="alert" hidden></p>
-  <section aria-labelledby="menu-heading">
-    <h2 id="menu-heading" hidden>Our pizzas</h2>
-    <div id="menu-grid" class="menu-grid"></div>
+  <p class="view-cart-link"><a href="#cart-panel">View cart</a></p>
+  <section class="menu-section" aria-labelledby="menu-heading">
+    <h2 id="menu-heading" class="visually-hidden">Our pizzas</h2>
+    <div id="menu-grid" class="menu-grid"><p class="menu-loading">Loading menu…</p></div>
   </section>
-  <section class="cart-panel card" aria-labelledby="cart-heading">
-    <h2 id="cart-heading">Your cart</h2>
+  <section id="cart-panel" class="cart-panel card" aria-labelledby="cart-heading">
+    <h2 id="cart-heading" tabindex="-1">Your cart</h2>
+    <p id="cart-live" class="visually-hidden" aria-live="polite"></p>
     <ul id="cart-lines" class="cart-lines"></ul>
     <div class="cart-mode" role="radiogroup" aria-label="Delivery or pickup">
       <label><input type="radio" name="cart-mode" value="delivery" checked> Delivery</label>
       <label><input type="radio" name="cart-mode" value="pickup"> Pickup</label>
     </div>
-    <div id="cart-totals" class="cart-totals" aria-live="polite">
+    <div id="cart-totals" class="cart-totals" aria-live="polite" aria-atomic="true">
       <p><span>Subtotal</span><span id="cart-subtotal">—</span></p>
       <p><span>Delivery fee</span><span id="cart-delivery-fee">—</span></p>
       <p class="cart-total-row"><span>Total</span><span id="cart-total">—</span></p>

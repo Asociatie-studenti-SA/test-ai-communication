@@ -5,14 +5,8 @@ function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function clampQty(rawQty, fallback) {
-  if (typeof rawQty !== "number" || !Number.isFinite(rawQty)) {
-    return fallback;
-  }
-  const qty = Math.trunc(rawQty);
-  if (qty < 1) return 1;
-  if (qty > MAX_QTY) return MAX_QTY;
-  return qty;
+function clampQty(rawQty) {
+  return Math.min(MAX_QTY, Math.max(1, Math.trunc(rawQty)));
 }
 
 function normalizeExtras(rawExtras) {
@@ -34,14 +28,10 @@ function normalizeItem(rawItem, { defaultQty = null } = {}) {
   if (typeof rawItem.pizzaId !== "string" || rawItem.pizzaId.length === 0) return null;
   if (typeof rawItem.size !== "string" || rawItem.size.length === 0) return null;
 
-  let qty;
-  if (typeof rawItem.qty !== "number" || !Number.isFinite(rawItem.qty)) {
-    if (defaultQty === null) return null;
-    qty = defaultQty;
-  } else {
-    qty = clampQty(rawItem.qty, defaultQty === null ? null : defaultQty);
-    if (qty === null) return null;
-  }
+  const rawQty =
+    typeof rawItem.qty === "number" && Number.isFinite(rawItem.qty) ? rawItem.qty : defaultQty;
+  if (typeof rawQty !== "number" || !Number.isFinite(rawQty)) return null;
+  const qty = clampQty(rawQty);
 
   return {
     pizzaId: rawItem.pizzaId,

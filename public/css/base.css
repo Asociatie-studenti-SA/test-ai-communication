@@ -4,6 +4,10 @@
   --color-text: #2d2d2d;
   --radius: 10px;
   --space: 1rem;
+  --color-border: #e8ddd0;
+  --color-muted: #5a4a3a;
+  --color-success: #27632a;
+  --color-error: #c0392b;
 }
 
 *,
@@ -70,6 +74,10 @@ main {
 }
 
 .site-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.5rem;
   color: var(--color-text);
   text-decoration: none;
 }
@@ -96,6 +104,7 @@ main {
 
 .btn {
   display: inline-block;
+  min-height: 44px;
   padding: 0.55rem 1rem;
   border: 1px solid var(--color-primary);
   border-radius: var(--radius);
@@ -127,7 +136,7 @@ main {
 
 .card {
   background: #fff;
-  border: 1px solid #e8ddd0;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: var(--space);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -139,41 +148,71 @@ label {
   font-weight: 600;
 }
 
-input,
-select,
-textarea {
+/* Full-width field styling is scoped to .field wrappers so inputs elsewhere
+   (checkbox/label rows, cart qty, ...) keep their component-specific sizing. */
+.field input,
+.field select,
+.field textarea {
   display: block;
   width: 100%;
+  min-height: 44px;
   margin-bottom: var(--space);
   padding: 0.55rem 0.65rem;
-  border: 1px solid #c9b8a3;
+  border: 1px solid #8a7a68;
   border-radius: var(--radius);
   background: #fff;
   color: var(--color-text);
   font: inherit;
 }
 
-input[type="checkbox"],
-input[type="radio"] {
+.field input[type="checkbox"],
+.field input[type="radio"] {
   display: inline-block;
   width: auto;
+  min-height: 0;
   margin-bottom: 0;
 }
 
-textarea {
+.field textarea {
   min-height: 5rem;
   resize: vertical;
 }
 
-input:focus,
-select:focus,
-textarea:focus {
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;
 }
 
 .error {
-  color: var(--color-primary);
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.status-ok {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.status-error {
+  color: var(--color-error);
   font-weight: 600;
 }
 

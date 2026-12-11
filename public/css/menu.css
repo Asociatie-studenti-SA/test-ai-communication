@@ -11,9 +11,53 @@
   }
 }
 
+.view-cart-link {
+  margin: 0 0 var(--space);
+}
+
+.view-cart-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  font-weight: 600;
+}
+
+.menu-loading {
+  color: var(--color-muted);
+}
+
 @media (min-width: 1100px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    column-gap: var(--space);
+    align-items: start;
+  }
+
+  .page-title,
+  #api-message {
+    grid-column: 1 / -1;
+  }
+
+  .view-cart-link {
+    display: none;
+  }
+
+  .menu-section {
+    grid-column: 1;
+    min-width: 0;
+  }
+
   .menu-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .cart-panel {
+    grid-column: 2;
+    position: sticky;
+    top: var(--space);
+    margin-top: 0;
   }
 }
 
@@ -28,7 +72,7 @@
 
 .pizza-card .description {
   margin-top: 0;
-  color: #5a4a3a;
+  color: var(--color-muted);
 }
 
 .badge-vegetarian {
@@ -36,8 +80,8 @@
   margin-bottom: calc(var(--space) / 2);
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
-  background: #e7f4e3;
-  color: #27632a;
+  background: var(--color-success);
+  color: #fff;
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -48,7 +92,7 @@
 }
 
 .pizza-card fieldset {
-  border: 1px solid #e8ddd0;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   margin: 0 0 var(--space);
   padding: calc(var(--space) / 2) var(--space);
@@ -62,14 +106,18 @@
 .extra-option {
   display: flex;
   align-items: center;
+  min-height: 44px;
   gap: calc(var(--space) / 2);
   font-weight: 400;
   margin-bottom: calc(var(--space) / 4);
   cursor: pointer;
 }
 
-.extra-option input {
+.pizza-card .extra-option input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
   margin-bottom: 0;
+  flex: none;
 }
 
 .qty-field input {
@@ -79,7 +127,7 @@
 .add-feedback {
   min-height: 1.5em;
   margin: calc(var(--space) / 2) 0 0;
-  color: #27632a;
+  color: var(--color-success);
   font-weight: 600;
 }
 
@@ -103,7 +151,7 @@
   align-items: flex-start;
   gap: calc(var(--space) / 2) var(--space);
   padding: calc(var(--space) / 2) 0;
-  border-bottom: 1px solid #e8ddd0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .cart-line-details {
@@ -115,7 +163,7 @@
 }
 
 .cart-line-meta {
-  color: #5a4a3a;
+  color: var(--color-muted);
   font-size: 0.9rem;
 }
 
@@ -131,6 +179,7 @@
 
 .cart-line-qty input {
   width: 4.5rem;
+  min-height: 44px;
   margin-bottom: 0;
 }
 
@@ -144,10 +193,17 @@
 .cart-mode label {
   display: flex;
   align-items: center;
+  min-height: 44px;
   gap: calc(var(--space) / 4);
   margin-bottom: 0;
   font-weight: 400;
   cursor: pointer;
+}
+
+.cart-mode input[type="radio"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
 }
 
 .cart-totals {
@@ -167,5 +223,5 @@
 }
 
 .cart-totals-note {
-  color: #5a4a3a;
+  color: var(--color-muted);
 }
