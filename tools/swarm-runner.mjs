@@ -75,7 +75,7 @@ const subId = (n) => `${AGENT_ID}--s${n}`;
 const running = new Map(); // slot -> { jobId, t0 }
 const git = (args, cwd = REPO) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120000 }).trim();
 
-function prepareWorktree(jobId, sid) {
+function prepareWorktree(jobId, sid, role, paths) {
   const wt = path.join(WT_ROOT, jobId);
   try { git(["fetch", "-q", "origin", "--prune"]); } catch (e) { console.log("[runner] fetch failed:", String(e.message).slice(0, 120)); }
   git(["worktree", "add", "--detach", wt, "origin/main"]);
@@ -84,8 +84,8 @@ function prepareWorktree(jobId, sid) {
     if (!fs.existsSync(src)) continue;
     const j = JSON.parse(fs.readFileSync(src, "utf8"));
     const s = j.mcpServers && j.mcpServers["hackathon-swarm"];
-    if (s && s.env) s.env.AGENT_ID = sid;
-    if (s && s.headers) s.headers["X-Agent-Id"] = sid;
+    if (s && s.env) Object.assign(s.env, { AGENT_ID: sid, AGENT_ROLE: role, ALLOWED_PATHS: JSON.stringify(paths) });
+    if (s && s.headers) Object.assign(s.headers, { "X-Agent-Id": sid, "X-Agent-Role": role, "X-Allowed-Paths": JSON.stringify(paths) });
     fs.mkdirSync(path.dirname(path.join(wt, rel)), { recursive: true });
     fs.writeFileSync(path.join(wt, rel), JSON.stringify(j, null, 2));
   }
@@ -112,14 +112,16 @@ function runCli(prompt, model, cwd) {
 
 async function runJob(m, job, jobId, slot) {
   const sid = subId(slot);
+  const role = job.role || AGENT_ROLE;
+  const paths = Array.isArray(job.paths) && job.paths.length ? job.paths : JSON.parse(ALLOWED_PATHS);
   running.set(slot, { jobId, t0: Date.now() });
   let wt = "";
   try {
-    await call1("register_agent", { agent_id: sid, laptop_id: LAPTOP_ID, role: AGENT_ROLE, allowed_paths: JSON.parse(ALLOWED_PATHS), capabilities: [cli.name, "runner-slot"] });
-    wt = prepareWorktree(jobId, sid);
-    await call1("send_message", { from_agent_id: sid, to: m.from_agent_id, priority: "INFO", subject: `RUN_STARTED ${jobId}`, body: `slot=${slot} agent=${sid} model=${job.model || "default"} worktree=${wt} free_ram_mb=${freeMb()}` });
+    await call1("register_agent", { agent_id: sid, laptop_id: LAPTOP_ID, role, allowed_paths: paths, capabilities: [cli.name, "runner-slot"] });
+    wt = prepareWorktree(jobId, sid, role, paths);
+    await call1("send_message", { from_agent_id: sid, to: m.from_agent_id, priority: "INFO", subject: `RUN_STARTED ${jobId}`, body: `slot=${slot} agent=${sid} role=${role} paths=${JSON.stringify(paths)} model=${job.model || "default"} worktree=${wt} free_ram_mb=${freeMb()}` });
     console.log(`[runner] RUN ${jobId} slot ${slot} as ${sid} model=${job.model || "default"}`);
-    const prompt = `${job.prompt}\n\nRUNNER CONTEXT: your agent_id is "${sid}" (laptop ${LAPTOP_ID}, role ${AGENT_ROLE}). You are inside your own git worktree at ${wt} (detached at origin/main). Create or check out your branch here. Other jobs run in parallel on this laptop in other worktrees: never touch files outside this worktree.`;
+    const prompt = `${job.prompt}\n\nRUNNER CONTEXT: your agent_id is "${sid}" (laptop ${LAPTOP_ID}, role ${role}, allowed_paths ${JSON.stringify(paths)}). You are inside your own git worktree at ${wt} (detached at origin/main). Create or check out your branch here. Other jobs run in parallel on this laptop in other worktrees: never touch files outside this worktree.`;
     const res = await runCli(prompt, job.model, wt);
     await call1("send_message", { from_agent_id: sid, to: m.from_agent_id, priority: "ACTION_REQUIRED", subject: `RUN_RESULT ${jobId} exit=${res.code} ${res.secs}s agent=${sid}`, body: res.out.slice(-3000) || "(no output)" });
     console.log(`[runner] DONE ${jobId} exit=${res.code} ${res.secs}s`);
@@ -156,7 +158,7 @@ async function tick() {
         const jobId = m.subject.slice("RUN_PROMPT ".length).trim();
         let job;
         try { job = JSON.parse(m.body); } catch { continue; }
-        const expected = crypto.createHmac("sha256", SECRET).update(`${jobId}\n${AGENT_ID}\n${job.model || ""}\n${job.prompt}`).digest("hex");
+        const expected = crypto.createHmac("sha256", SECRET).update(`${jobId}\n${AGENT_ID}\n${job.model || ""}\n${job.role || ""}\n${JSON.stringify(job.paths || null)}\n${job.prompt}`).digest("hex");
         const okSig = typeof job.sig === "string" && job.sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(job.sig), Buffer.from(expected));
         if (!m.from_agent_id.startsWith("orchestrator") || !okSig) { console.log(`[runner] REJECTED ${jobId} (bad sender or signature)`); continue; }
         if (!cli) { await call("send_message", { from_agent_id: AGENT_ID, to: m.from_agent_id, priority: "ACTION_REQUIRED", subject: `RUN_RESULT ${jobId} NO_CLI`, body: "No headless AI CLI found (kiro-cli, claude, cursor-agent, gemini)." }); continue; }
