@@ -7,3 +7,5 @@ AGENTS.md
 # orchestrator code map (rebuilt locally, free)
 graphify-out/
 node_modules/
+# app runtime data
+data/

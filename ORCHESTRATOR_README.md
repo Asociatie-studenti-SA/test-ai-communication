@@ -8,7 +8,12 @@ Workers do not edit it.
 
 A test of a multi-laptop AI pipeline. One orchestrator plans and judges. Real worker laptops build.
 They talk through one hub (`hackathon-swarm-mcp`, hosted on Laptop 1).
-The app task: **not given yet** (the user gives it once all machines have joined).
+The app task (user, 12-11 18:10): **build a pizza delivery app from zero.** The user left every choice to the orchestrator.
+The full contract all subtasks build against is [docs/SPEC.md](docs/SPEC.md).
+
+Chosen app: **PizzaSwarm**. Menu with sizes and extras, cart, checkout (delivery or pickup, fake card or cash),
+order tracking with a live status timeline, and a kitchen page that moves orders along.
+Node 20+ with zero npm dependencies, plain HTML/CSS/JS, `node --test`, money in integer cents.
 
 ## 2. Machines
 
@@ -25,7 +30,7 @@ Roles and paths may be changed once the task is known. Real join data is in sect
 1. The user gives a task. The orchestrator coaches the prompt, then splits it into **subtasks**.
    Each subtask has: goal, owner role, allowed paths, acceptance criteria, difficulty 1-5, model.
 2. Each subtask becomes a hub task (`create_task`) and one signed job (`RUN_PROMPT`) for a machine.
-3. The machine's runner (`tools/swarm-runner.mjs`) runs up to N jobs at once.
+3. The machine's runner (`hackathon-swarm-mcp/tools/swarm-runner.mjs` in AI-Network-Flow) runs up to N jobs at once.
    N = free RAM based, max 4. Each job gets its own git worktree and its own agent id (`<agent>--sN`),
    so hub locks still keep parallel jobs apart.
 4. The worker AI: claim task -> branch -> build -> test -> `validate_changes` -> push -> `submit_deliverable` -> `github_create_pr`.
@@ -70,12 +75,29 @@ Exact model ids come from each runner's `RUNNER_ONLINE` report (`kiro-cli chat -
 | 12-11 17:40 | Hub configs and `AGENTS.md` are git-ignored | They hold the hub token and a per-laptop identity. |
 | 12-11 17:40 | graphify on by default, code-only mode | User request; code-only mode costs no credits. |
 | 12-11 17:40 | Both worker GitHub accounts have push access before start | Last run lost ~10 min to "Repository not found" on push. |
+| 12-11 18:12 | Runner self-updates from origin/main (AI-Network-Flow PR #3) | The user should never have to paste commands on a worker again after its first start. |
+| 12-11 18:15 | Zero npm dependencies, plain HTML/CSS/JS, Node 20+ | Nothing to install on workers, no build step, fewer failure points for parallel AI jobs. |
+| 12-11 18:15 | Money in integer cents | Avoids float rounding bugs in totals. |
+| 12-11 18:15 | Orchestrator writes `docs/SPEC.md` and `package.json` before any job | A fixed contract lets 6 subtasks run at the same time; `"type": "module"` must exist before anyone writes ES modules. Planning docs and project config, not app code. |
+| 12-11 18:15 | Pure `*-logic.js` modules + thin `*-page.js` per page | Each page's logic tests in Node without the other subtasks' files, so pages can be built in parallel. |
+| 12-11 18:15 | 8 subtasks: wave 1 = S1, S2, S4, S5, S6, S7 in parallel; S3 after S1+S2; S8 after all | Server routes need the real pricing and store; the end-to-end test needs everything. |
+| 12-11 18:15 | Backend work on krookzho, frontend on robert, S6 on krookzho to balance slots | Keeps each laptop at 3 parallel jobs in wave 1 within its RAM. |
+| 12-11 17:51 | Pipeline code lives in [AI-Network-Flow](https://github.com/Asociatie-studenti-SA/AI-Network-Flow) (PR #1); workers set up and update with `scripts/worker-setup.sh` | One git source for every machine; no files served from Laptop 1; the join code and runner secret stay out of git. |
 
 ## 7. Subtasks
 
 | ID | Title | Owner | Difficulty | Model | Tries | Score | PR | Status |
 |---|---|---|---|---|---|---|---|---|
-| (none yet) | | | | | | | | |
+| S1 | Menu data + pricing engine | krookzho | 3 | Sonnet tier | 0 | - | - | waiting for runner |
+| S2 | Order store + status machine | krookzho | 4 | Opus tier | 0 | - | - | waiting for runner |
+| S3 | HTTP server, API, validation, static files | krookzho | 4 | Opus tier | 0 | - | - | blocked by S1, S2 |
+| S4 | Menu + cart page, base styles | robert | 3 | Sonnet tier | 0 | - | - | waiting for runner |
+| S5 | Checkout page | robert | 3 | Sonnet tier | 0 | - | - | waiting for runner |
+| S6 | Order tracking page | krookzho | 3 (rounded up from 2) | Sonnet tier | 0 | - | - | waiting for runner |
+| S7 | Kitchen page | robert | 3 | Sonnet tier | 0 | - | - | waiting for runner |
+| S8 | End-to-end test + user README | krookzho | 3 | Sonnet tier | 0 | - | - | blocked by all |
+
+Hub task ids are listed in section 9 once created.
 
 ## 8. Judge scores
 
