@@ -473,3 +473,261 @@ test("20 concurrent creates via Promise.all on a file store lose nothing; ids un
     assert.deepEqual(reopened.get(order.id), order);
   }
 });
+
+// --- S2b hardening ---------------------------------------------------------
+
+function validStoredOrder(overrides = {}) {
+  return {
+    id: "PZ-AAAA11",
+    createdAt: FIXED,
+    updatedAt: FIXED,
+    status: "RECEIVED",
+    history: [{ status: "RECEIVED", at: FIXED }],
+    customer: { name: "Ana Pop", phone: "0712345678", address: "Str. Lunga 5" },
+    mode: "delivery",
+    payment: "cash",
+    lines: [],
+    subtotalCents: 0,
+    deliveryFeeCents: 250,
+    totalCents: 250,
+    etaMinutes: 40,
+    ...overrides,
+  };
+}
+
+test("S2b: corrupt orders file (bad JSON) throws Invalid orders file naming the path", (t) => {
+  const dir = tmpDir(t);
+  const file = path.join(dir, "orders.json");
+  fs.writeFileSync(file, "{not json");
+  assert.throws(
+    () => createOrderStore({ file }),
+    (err) => err instanceof Error && err.message === `Invalid orders file: ${file}`,
+  );
+});
+
+test("S2b: loaded file must be an array of valid orders ([null], duplicates, mode/status, history, createdAt)", (t) => {
+  const dir = tmpDir(t);
+  const cases = [
+    "[null]",
+    JSON.stringify([{ id: "PZ-AAAA11", status: "RECEIVED" }]), // missing history
+    JSON.stringify([validStoredOrder({ id: 42 })]),
+    JSON.stringify([validStoredOrder({ status: "FLYING" })]),
+    JSON.stringify([validStoredOrder({ mode: "boat" })]),
+    JSON.stringify([validStoredOrder({ mode: "__proto__" })]),
+    JSON.stringify([validStoredOrder({ mode: "delivery", status: "READY_FOR_PICKUP" })]),
+    JSON.stringify([validStoredOrder({ createdAt: "" })]),
+    JSON.stringify([validStoredOrder({ createdAt: 123 })]),
+    JSON.stringify([validStoredOrder({ history: [null] })]),
+    JSON.stringify([validStoredOrder({ history: [1] })]),
+    JSON.stringify([validStoredOrder({ history: [{ status: "RECEIVED" }] })]),
+    JSON.stringify([validStoredOrder({ id: "PZ-DUP111" }), validStoredOrder({ id: "PZ-DUP111" })]),
+    JSON.stringify({ orders: [] }), // wrapper object is not an array
+    "42",
+  ];
+  cases.forEach((content, i) => {
+    const file = path.join(dir, `bad-${i}.json`);
+    fs.writeFileSync(file, content);
+    assert.throws(
+      () => createOrderStore({ file }),
+      (err) => err.message === `Invalid orders file: ${file}`,
+      `case ${i}: ${content}`,
+    );
+  });
+});
+
+test("S2b: create() rejects unknown and non-string modes (boat, __proto__, array)", async (t) => {
+  const dir = tmpDir(t);
+  const store = createOrderStore({ now: fixedNow });
+  for (const mode of ["boat", "__proto__", "constructor", undefined, ["pickup"], ["delivery"]]) {
+    await assertRejectsCode(
+      store.create({ customer: deliveryCustomer(), mode, payment: "cash", priced: pricedFixture() }),
+      "BAD_MODE",
+    );
+  }
+  assert.equal(store.list().length, 0);
+
+  // Loaded order with unknown mode is rejected at load time.
+  const file = path.join(dir, "orders.json");
+  fs.writeFileSync(file, JSON.stringify([validStoredOrder({ id: "PZ-BOAT11", mode: "boat" })]));
+  assert.throws(
+    () => createOrderStore({ file, now: fixedNow }),
+    (err) => err.message === `Invalid orders file: ${file}`,
+  );
+});
+
+test("S2b: write failure rolls back create, removes .tmp, queue keeps working afterwards", async (t) => {
+  const dir = tmpDir(t);
+  const file = path.join(dir, "orders.json");
+  const store = createOrderStore({ file, now: fixedNow });
+  // Block the rename target: a directory where the file should go.
+  fs.mkdirSync(file);
+  const pending = store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+  // Synchronous read while write is in flight must not see an uncommitted order.
+  assert.equal(store.list().length, 0);
+  await assert.rejects(pending);
+  assert.equal(store.list().length, 0, "failed create must not be visible to reads");
+  assert.equal(fs.existsSync(`${file}.tmp`), false, ".tmp must be removed on failure");
+
+  fs.rmdirSync(file);
+  const order = await store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+  assert.equal(store.list().length, 1);
+  assert.equal(createOrderStore({ file, now: fixedNow }).get(order.id).status, "RECEIVED");
+});
+
+test("S2b: write failure rolls back a transition; in-memory and disk keep the old status", async (t) => {
+  const dir = tmpDir(t);
+  const dataDir = path.join(dir, "data");
+  const file = path.join(dataDir, "orders.json");
+  const store = createOrderStore({ file, now: fixedNow });
+  const order = await store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+
+  // Break persistence at rename target: replace file with a directory so disk stays intact.
+  fs.rmSync(file, { force: true });
+  fs.mkdirSync(file);
+  const pendingAdv = store.advance(order.id);
+  // In-flight read must still see RECEIVED before write settles.
+  assert.equal(store.get(order.id).status, "RECEIVED");
+  await assert.rejects(pendingAdv);
+  assert.equal(fs.existsSync(`${file}.tmp`), false, ".tmp must be removed on transition failure");
+
+  const seen = store.get(order.id);
+  assert.equal(seen.status, "RECEIVED", "reads must not see the unpersisted transition");
+  assert.equal(seen.history.length, 1);
+  assert.equal(seen.updatedAt, order.updatedAt);
+
+  // Restore persistence with a valid file snapshot and verify retry updates both memory and disk.
+  fs.rmdirSync(file);
+  fs.writeFileSync(file, JSON.stringify([order], null, 2));
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8"))[0].status, "RECEIVED");
+  const advanced = await store.advance(order.id);
+  assert.equal(advanced.status, "PREPARING");
+  assert.equal(store.get(order.id).status, "PREPARING");
+  assert.equal(store.get(order.id).history.length, 2);
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8"))[0].status, "PREPARING");
+});
+
+test("S2b: concurrent advance and cancel on one order resolve to exactly one transition order", async () => {
+  const store = createOrderStore({ now: fixedNow });
+  const first = await store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+  const [cancelResult, advanceResult] = await Promise.allSettled([
+    store.cancel(first.id),
+    store.advance(first.id),
+  ]);
+  assert.equal(cancelResult.status, "fulfilled");
+  assert.equal(cancelResult.value.status, "CANCELLED");
+  assert.equal(advanceResult.status, "rejected");
+  assert.ok(advanceResult.reason instanceof OrderError);
+  assert.equal(advanceResult.reason.code, "FINAL_STATUS");
+  const finalFirst = store.get(first.id);
+  assert.equal(finalFirst.status, "CANCELLED");
+  assert.deepEqual(
+    finalFirst.history.map((h) => h.status),
+    ["RECEIVED", "CANCELLED"],
+  );
+
+  const second = await store.create({
+    customer: deliveryCustomer(),
+    mode: "delivery",
+    payment: "cash",
+    priced: pricedFixture(),
+  });
+  const [adv2, can2] = await Promise.allSettled([store.advance(second.id), store.cancel(second.id)]);
+  assert.equal(adv2.status, "fulfilled");
+  assert.equal(adv2.value.status, "PREPARING");
+  assert.equal(can2.status, "fulfilled");
+  assert.equal(can2.value.status, "CANCELLED");
+  assert.deepEqual(
+    store.get(second.id).history.map((h) => h.status),
+    ["RECEIVED", "PREPARING", "CANCELLED"],
+  );
+});
+
+test("S2b: returned and input objects cannot mutate stored state", async () => {
+  const store = createOrderStore({ now: fixedNow });
+  const customerInput = { name: { nested: "Ana" }, phone: "+40 712 345 678", address: "Str. Lunga 5" };
+  const paymentInput = { method: "cash" };
+  const created = await store.create({
+    customer: customerInput,
+    mode: "delivery",
+    payment: paymentInput,
+    priced: pricedFixture(),
+  });
+  customerInput.name.nested = "Evil";
+  paymentInput.method = "HACK";
+
+  created.status = "DELIVERED";
+  created.customer.name = "Mallory";
+  created.lines[0].qty = 99;
+  created.history.push({ status: "HACKED", at: FIXED });
+
+  const listed = store.list();
+  listed[0].customer.phone = "000";
+  listed[0].lines.push({ pizzaId: "evil" });
+
+  const advanced = await store.advance(created.id);
+  advanced.status = "CANCELLED";
+  advanced.history.push({ status: "TAMPERED", at: FIXED });
+
+  const cancelled = await store.cancel(created.id);
+  cancelled.status = "RECEIVED";
+  cancelled.history.length = 0;
+
+  const fetched = store.get(created.id);
+  assert.equal(fetched.status, "CANCELLED");
+  assert.deepEqual(fetched.customer.name, { nested: "Ana" });
+  assert.equal(fetched.customer.phone, "+40 712 345 678");
+  assert.deepEqual(fetched.payment, { method: "cash" });
+  assert.equal(fetched.lines.length, 1);
+  assert.equal(fetched.lines[0].qty, 2);
+  assert.equal(fetched.history.length, 3);
+});
+
+test("S2b: orders file is written with mode 0o600 and no .tmp remains", { skip: process.platform === "win32" }, async (t) => {
+  const dir = tmpDir(t);
+  const file = path.join(dir, "orders.json");
+  const store = createOrderStore({ file, now: fixedNow });
+  await store.create({ customer: deliveryCustomer(), mode: "delivery", payment: "cash", priced: pricedFixture() });
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  assert.equal(fs.existsSync(`${file}.tmp`), false);
+});
+
+test("S2b: reopen after cancel sees CANCELLED status and history from disk", async (t) => {
+  const dir = tmpDir(t);
+  const file = path.join(dir, "orders.json");
+  const store = createOrderStore({ file, now: fixedNow });
+  const order = await store.create({
+    customer: pickupCustomer(),
+    mode: "pickup",
+    payment: "card",
+    priced: pricedFixture(),
+  });
+  await store.cancel(order.id);
+
+  const reopened = createOrderStore({ file, now: fixedNow });
+  const seen = reopened.get(order.id);
+  assert.equal(seen.status, "CANCELLED");
+  assert.deepEqual(
+    seen.history.map((h) => h.status),
+    ["RECEIVED", "CANCELLED"],
+  );
+});

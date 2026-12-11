@@ -44,35 +44,35 @@
       <h2>Your details</h2>
 
       <div class="field">
-        <label for="name">Name</label>
-        <input id="name" name="name" type="text" autocomplete="name">
-        <p class="error" data-error-for="name" hidden></p>
+        <label for="name">Name <span class="required-hint">Required</span></label>
+        <input id="name" name="name" type="text" autocomplete="name" aria-required="true">
+        <p class="error" id="name-error" data-error-for="name" aria-live="polite" hidden></p>
       </div>
 
       <div class="field">
-        <label for="phone">Phone</label>
-        <input id="phone" name="phone" type="tel" autocomplete="tel">
-        <p class="error" data-error-for="phone" hidden></p>
+        <label for="phone">Phone <span class="required-hint">Required</span></label>
+        <input id="phone" name="phone" type="tel" autocomplete="tel" aria-required="true">
+        <p class="error" id="phone-error" data-error-for="phone" aria-live="polite" hidden></p>
       </div>
 
       <div class="field" id="address-field">
-        <label for="address">Address</label>
-        <input id="address" name="address" type="text" autocomplete="street-address">
-        <p class="error" data-error-for="address" hidden></p>
+        <label for="address">Address <span class="required-hint" id="address-required-hint">Required</span></label>
+        <input id="address" name="address" type="text" autocomplete="street-address" aria-required="true">
+        <p class="error" id="address-error" data-error-for="address" aria-live="polite" hidden></p>
       </div>
 
       <fieldset class="field payment-field">
-        <legend>Payment</legend>
+        <legend>Payment <span class="required-hint">Required</span></legend>
         <label class="payment-option">
-          <input id="payment-cash" type="radio" name="payment" value="cash" checked> Cash
+          <input id="payment-cash" type="radio" name="payment" value="cash" checked aria-required="true"> Cash
         </label>
         <label class="payment-option">
-          <input id="payment-card" type="radio" name="payment" value="card"> Card
+          <input id="payment-card" type="radio" name="payment" value="card" aria-required="true"> Card
         </label>
-        <p class="error" data-error-for="payment" hidden></p>
+        <p class="error" id="payment-error" data-error-for="payment" aria-live="polite" hidden></p>
       </fieldset>
 
-      <p class="error general-error" id="general-error" data-error-for="general" data-error-general hidden></p>
+      <p class="error general-error" id="general-error" data-error-for="general" data-error-general role="alert" tabindex="-1" hidden></p>
 
       <button class="btn btn-primary submit-btn" id="place-order-btn" type="submit">Place order</button>
     </form>

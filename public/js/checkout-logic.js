@@ -2,20 +2,6 @@ function trimmedString(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function deepCopy(value) {
-  if (Array.isArray(value)) {
-    return value.map((item) => deepCopy(item));
-  }
-  if (value !== null && typeof value === "object") {
-    const copy = {};
-    for (const key of Object.keys(value)) {
-      copy[key] = deepCopy(value[key]);
-    }
-    return copy;
-  }
-  return value;
-}
-
 export function validateCustomer(form, mode) {
   const source = form !== null && typeof form === "object" ? form : {};
   const errors = {};
@@ -53,7 +39,20 @@ export function buildOrderPayload(cart, form) {
   const safeCart = cart !== null && typeof cart === "object" ? cart : {};
   const safeForm = form !== null && typeof form === "object" ? form : {};
   const mode = safeCart.mode === "pickup" ? "pickup" : "delivery";
-  const items = Array.isArray(safeCart.items) ? deepCopy(safeCart.items) : [];
+  const rawItems = Array.isArray(safeCart.items) ? safeCart.items : [];
+  
+  const items = [];
+  for (const item of rawItems) {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) {
+      continue;
+    }
+    items.push({
+      pizzaId: item.pizzaId,
+      size: item.size,
+      extras: Array.isArray(item.extras) ? item.extras.filter((e) => typeof e === "string") : [],
+      qty: item.qty,
+    });
+  }
 
   return {
     customer: {
