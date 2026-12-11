@@ -90,7 +90,12 @@ function sendFailure(req, res, err) {
   }
   if (err instanceof HttpError) {
     const headers = err.closeConnection ? { Connection: "close" } : {};
-    if (err.destroyRequest) res.once("finish", () => req.destroy());
+    if (err.destroyRequest) {
+      res.once("finish", () => {
+        req.socket?.end();
+        setTimeout(() => req.destroy(), 50).unref();
+      });
+    }
     sendError(res, err.status, err.code, err.message, err.field, headers);
     return;
   }

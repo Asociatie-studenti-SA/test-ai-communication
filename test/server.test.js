@@ -76,7 +76,7 @@ test("HTTP server (app.js)", async (t) => {
   // full control over the body: `chunks` are written one by one, and writing
   // stops as soon as the response arrives. Socket errors after the response
   // (the server may close or reset an oversized upload) are expected.
-  function rawRequest(pathname, { method = "GET", headers = {}, chunks = [] } = {}) {
+  function rawRequest(pathname, { method = "GET", headers = {}, chunks = [], chunkDelayMs = 0 } = {}) {
     return new Promise((resolve, reject) => {
       let responded = false;
       const r = http.request({ host: "127.0.0.1", port, path: pathname, method, headers }, (res) => {
@@ -102,7 +102,7 @@ test("HTTP server (app.js)", async (t) => {
         for (const chunk of chunks) {
           if (responded || r.destroyed) return;
           if (!r.write(chunk)) await new Promise((done) => r.once("drain", done));
-          await new Promise((done) => setImmediate(done));
+          await new Promise((done) => (chunkDelayMs > 0 ? setTimeout(done, chunkDelayMs) : setImmediate(done)));
         }
         if (!responded && !r.destroyed) r.end();
       })();
@@ -616,6 +616,7 @@ test("HTTP server (app.js)", async (t) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       chunks,
+      chunkDelayMs: 5,
     });
     assertError(res, 413, "PAYLOAD_TOO_LARGE");
     assert.equal(res.headers.connection, "close");
@@ -779,15 +780,21 @@ test("server/index.js process", async (t) => {
     });
     assert.equal(advanced.status, 200);
 
-    child.kill("SIGTERM");
-    const { code, stderr } = await exited;
-    assert.equal(code, 0, stderr);
-    assert.equal(stderr, "");
+    if (process.platform === "win32") {
+      // On win32, child.kill() calls TerminateProcess rather than delivering POSIX SIGTERM.
+      child.kill();
+      await exited;
+    } else {
+      child.kill("SIGTERM");
+      const { code, stderr } = await exited;
+      assert.equal(code, 0, stderr);
+      assert.equal(stderr, "");
+    }
     const persisted = JSON.parse(await fs.promises.readFile(dataFile, "utf8"));
     assert.equal(persisted.find((o) => o.id === order.id).status, "PREPARING");
   });
 
-  await t.test("exits 0 on SIGINT", async () => {
+  await t.test("exits 0 on SIGINT", { skip: process.platform === "win32" }, async () => {
     const { child, ready, exited } = startIndex({ DATA_FILE: path.join(tmp, "sigint.json") });
     await ready;
     child.kill("SIGINT");
