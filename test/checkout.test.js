@@ -450,3 +450,81 @@ test("buildOrderPayload: payload from a valid form validates via validateCustome
   );
   assert.deepEqual(result, { ok: true, errors: {} });
 });
+
+test("buildOrderPayload: whitelists only pizzaId, size, extras, qty from each item", () => {
+  const cart = {
+    mode: "delivery",
+    items: [
+      {
+        pizzaId: "pepperoni",
+        size: "L",
+        extras: ["cheese"],
+        qty: 2,
+        name: "Pepperoni",
+        basePriceCents: 1000,
+        randomField: "should be dropped",
+      },
+    ],
+  };
+  const payload = buildOrderPayload(cart, validDeliveryForm());
+  assert.equal(payload.items.length, 1);
+  assert.deepEqual(Object.keys(payload.items[0]).sort(), ["extras", "pizzaId", "qty", "size"]);
+  assert.equal(payload.items[0].pizzaId, "pepperoni");
+  assert.equal(payload.items[0].size, "L");
+  assert.deepEqual(payload.items[0].extras, ["cheese"]);
+  assert.equal(payload.items[0].qty, 2);
+  assert.equal(payload.items[0].name, undefined);
+  assert.equal(payload.items[0].basePriceCents, undefined);
+  assert.equal(payload.items[0].randomField, undefined);
+});
+
+test("buildOrderPayload: drops non-object items (null, strings, numbers)", () => {
+  const cart = {
+    mode: "delivery",
+    items: [
+      { pizzaId: "margherita", size: "M", extras: [], qty: 1 },
+      null,
+      "not an object",
+      42,
+      { pizzaId: "pepperoni", size: "L", extras: ["cheese"], qty: 2 },
+      undefined,
+      [],
+    ],
+  };
+  const payload = buildOrderPayload(cart, validDeliveryForm());
+  assert.equal(payload.items.length, 2);
+  assert.equal(payload.items[0].pizzaId, "margherita");
+  assert.equal(payload.items[1].pizzaId, "pepperoni");
+});
+
+test("buildOrderPayload: missing extras in an item becomes an empty array", () => {
+  const cart = {
+    mode: "delivery",
+    items: [
+      { pizzaId: "margherita", size: "M", qty: 1 },
+      { pizzaId: "pepperoni", size: "L", extras: null, qty: 2 },
+      { pizzaId: "veggie", size: "S", extras: "not an array", qty: 1 },
+    ],
+  };
+  const payload = buildOrderPayload(cart, validDeliveryForm());
+  assert.equal(payload.items.length, 3);
+  assert.deepEqual(payload.items[0].extras, []);
+  assert.deepEqual(payload.items[1].extras, []);
+  assert.deepEqual(payload.items[2].extras, []);
+});
+
+test("validateCustomer: returns specific error messages for each field", () => {
+  const result = validateCustomer(
+    { name: "A", phone: "123", address: "abc", payment: "nope" },
+    "delivery"
+  );
+  assert.equal(result.errors.name, "Name must be 2 to 60 characters");
+  assert.equal(result.errors.phone, "Phone must have 7 to 15 digits");
+  assert.equal(result.errors.address, "Address must be 5 to 200 characters");
+  assert.equal(result.errors.payment, "Payment must be cash or card");
+});
+
+test("validateCustomer: mode error message", () => {
+  const result = validateCustomer(validDeliveryForm(), "rocket");
+  assert.equal(result.errors.mode, "Mode must be delivery or pickup");
+});

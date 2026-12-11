@@ -53,7 +53,20 @@ export function buildOrderPayload(cart, form) {
   const safeCart = cart !== null && typeof cart === "object" ? cart : {};
   const safeForm = form !== null && typeof form === "object" ? form : {};
   const mode = safeCart.mode === "pickup" ? "pickup" : "delivery";
-  const items = Array.isArray(safeCart.items) ? deepCopy(safeCart.items) : [];
+  const rawItems = Array.isArray(safeCart.items) ? safeCart.items : [];
+  
+  const items = [];
+  for (const item of rawItems) {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) {
+      continue;
+    }
+    items.push({
+      pizzaId: item.pizzaId,
+      size: item.size,
+      extras: Array.isArray(item.extras) ? deepCopy(item.extras) : [],
+      qty: item.qty,
+    });
+  }
 
   return {
     customer: {

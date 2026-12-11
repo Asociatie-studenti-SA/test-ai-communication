@@ -10,11 +10,14 @@ const summaryDeliveryFeeEl = document.getElementById("summary-delivery-fee");
 const summaryTotalEl = document.getElementById("summary-total");
 const summaryUnavailableEl = document.getElementById("summary-unavailable");
 const addressFieldEl = document.getElementById("address-field");
+const addressRequiredHintEl = document.getElementById("address-required-hint");
 const nameInputEl = document.getElementById("name");
 const phoneInputEl = document.getElementById("phone");
 const addressInputEl = document.getElementById("address");
 const generalErrorEl = document.getElementById("general-error");
 const submitButtonEl = document.getElementById("place-order-btn");
+
+let menu = null;
 
 function formatCents(cents) {
   const value = typeof cents === "number" && Number.isFinite(cents) ? Math.trunc(cents) : 0;
@@ -56,16 +59,25 @@ function readCart() {
 }
 
 function setFieldError(field, message) {
-  const el = document.querySelector(`[data-error-for="${field}"]`);
-  if (!el) {
+  const errorEl = document.getElementById(`${field}-error`);
+  const inputEl = document.getElementById(field);
+  if (!errorEl) {
     return;
   }
   if (message) {
-    el.textContent = message;
-    el.hidden = false;
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+    if (inputEl) {
+      inputEl.setAttribute("aria-invalid", "true");
+      inputEl.setAttribute("aria-describedby", `${field}-error`);
+    }
   } else {
-    el.textContent = "";
-    el.hidden = true;
+    errorEl.textContent = "";
+    errorEl.hidden = true;
+    if (inputEl) {
+      inputEl.removeAttribute("aria-invalid");
+      inputEl.removeAttribute("aria-describedby");
+    }
   }
 }
 
@@ -106,11 +118,37 @@ function focusField(field) {
   }
 }
 
+function getPizzaName(pizzaId) {
+  if (!menu || !Array.isArray(menu.pizzas)) {
+    return pizzaId;
+  }
+  const pizza = menu.pizzas.find((p) => p && p.id === pizzaId);
+  return pizza && pizza.name ? pizza.name : pizzaId;
+}
+
+function getSizeLabel(sizeId) {
+  if (!menu || !Array.isArray(menu.sizes)) {
+    return sizeId;
+  }
+  const size = menu.sizes.find((s) => s && s.id === sizeId);
+  return size && size.label ? size.label : sizeId;
+}
+
+function getExtraName(extraId) {
+  if (!menu || !Array.isArray(menu.extras)) {
+    return extraId;
+  }
+  const extra = menu.extras.find((e) => e && e.id === extraId);
+  return extra && extra.name ? extra.name : extraId;
+}
+
 function describeItem(item, priceText) {
-  const name = item.name || item.pizzaId || "Pizza";
-  const size = item.size ? ` (${item.size})` : "";
+  const name = getPizzaName(item.pizzaId);
+  const size = item.size ? ` (${getSizeLabel(item.size)})` : "";
   const extras =
-    Array.isArray(item.extras) && item.extras.length > 0 ? ` + ${item.extras.join(", ")}` : "";
+    Array.isArray(item.extras) && item.extras.length > 0
+      ? ` + ${item.extras.map((id) => getExtraName(id)).join(", ")}`
+      : "";
   const qty = typeof item.qty === "number" ? item.qty : 1;
   const suffix = priceText ? ` — ${priceText}` : "";
   return `${name}${size}${extras} × ${qty}${suffix}`;
@@ -182,6 +220,18 @@ function showTotalsUnavailable() {
   }
 }
 
+async function loadMenu() {
+  try {
+    const response = await fetch("/api/menu");
+    if (!response.ok) {
+      return;
+    }
+    menu = await response.json();
+  } catch {
+    // Menu unavailable; item descriptions will show ids instead of names.
+  }
+}
+
 async function loadQuote(cart, mode) {
   try {
     const response = await fetch("/api/quote", {
@@ -215,11 +265,19 @@ if (!cart) {
   if (addressFieldEl) {
     addressFieldEl.hidden = mode === "pickup";
   }
+  if (addressRequiredHintEl) {
+    addressRequiredHintEl.hidden = mode === "pickup";
+  }
+  if (addressInputEl && mode === "pickup") {
+    addressInputEl.removeAttribute("aria-required");
+  }
   if (summaryModeEl) {
     summaryModeEl.textContent = mode === "pickup" ? "Mode: Pickup" : "Mode: Delivery";
   }
 
-  renderFallbackLines(cart.items);
+  loadMenu().then(() => {
+    renderFallbackLines(cart.items);
+  });
   loadQuote(cart, mode);
 
   if (formEl) {
@@ -258,6 +316,8 @@ if (!cart) {
 
       if (submitButtonEl) {
         submitButtonEl.disabled = true;
+        submitButtonEl.textContent = "Placing order...";
+        submitButtonEl.setAttribute("aria-busy", "true");
       }
       let succeeded = false;
       try {
@@ -269,17 +329,21 @@ if (!cart) {
 
         if (response.status === 201) {
           const order = await response.json().catch(() => null);
-          if (order && order.id) {
-            succeeded = true;
-            try {
-              localStorage.removeItem("pizzaswarm.cart.v1");
-            } catch {
-              // Storage may be unavailable; still navigate to tracking.
-            }
-            window.location.href = "/track.html?id=" + encodeURIComponent(order.id);
-            return;
+          succeeded = true;
+          try {
+            localStorage.removeItem("pizzaswarm.cart.v1");
+          } catch {
+            // Storage may be unavailable; still navigate or show success.
           }
-          throw new Error("Order response did not include an id");
+          if (order && order.id) {
+            window.location.href = "/track.html?id=" + encodeURIComponent(order.id);
+          } else {
+            // 201 without a usable id: show success message with link to /track.html
+            if (checkoutBlockEl) {
+              checkoutBlockEl.innerHTML = '<div class="card"><h2>Order placed</h2><p>Your order has been placed successfully.</p><p><a class="btn btn-primary" href="/track.html">Track your order</a></p></div>';
+            }
+          }
+          return;
         }
 
         if (response.status === 400) {
@@ -308,16 +372,27 @@ if (!cart) {
             focusField(mapped);
           } else {
             setGeneralError(message);
+            if (generalErrorEl) {
+              generalErrorEl.focus?.();
+            }
           }
           return;
         }
 
         setGeneralError("Could not place order. Please try again.");
+        if (generalErrorEl) {
+          generalErrorEl.focus?.();
+        }
       } catch {
         setGeneralError("Could not place order. Please try again.");
+        if (generalErrorEl) {
+          generalErrorEl.focus?.();
+        }
       } finally {
         if (!succeeded && submitButtonEl) {
           submitButtonEl.disabled = false;
+          submitButtonEl.textContent = "Place order";
+          submitButtonEl.removeAttribute("aria-busy");
         }
       }
     });
